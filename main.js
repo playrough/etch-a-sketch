@@ -1,71 +1,88 @@
-function randomRange(n) {
-    return Math.floor(Math.random() * n) + 1;
-}
+// ===== Configuration =====
+const MAX_SQUARES = 50;
+const BORDER_WIDTH = 1;
+const MARGIN = 1;
 
-let numberSquareInRow = 16;
-let borderWidth = 1;
-let margin = 1;
-
+// ===== DOM Elements =====
 const container = document.querySelector('.container');
 const createBtn = document.querySelector('#create-btn');
 
-function createSquare(width) {
-    const square = document.createElement('div');
-    square.classList.add("square");
-    square.style.background = '#142325';
-    square.style.borderColor = '#1f3b3e';
-    square.style.borderStyle = 'solid';
-    square.style.borderWidth = borderWidth + 'px';
-    square.style.margin = margin + 'px';
-    square.style.width = width + 'px';
-    square.style.height = width + 'px';
-    return square
+let numberSquareInRow = 16;
+
+// ===== Utility Functions =====
+function randomRange(max) {
+    return Math.floor(Math.random() * max) + 1;
 }
 
+// ===== Square Creation =====
+function createSquare(size) {
+    const square = document.createElement('div');
+
+    Object.assign(square.style, {
+        backgroundColor: '#142325',
+        border: `${BORDER_WIDTH}px solid #1f3b3e`,
+        margin: `${MARGIN}px`,
+        width: `${size}px`,
+        height: `${size}px`,
+    });
+
+    square.dataset.opacity = "1";
+    square.addEventListener("mouseover", handleMouseOver);
+
+    return square;
+}
+
+// ===== Grid Creation =====
 function createGrid() {
     container.innerHTML = '';
-    const numberSquare = numberSquareInRow * numberSquareInRow;
 
-    for (let i = 0; i < numberSquare; i++) {
-        const width = container.clientWidth / numberSquareInRow - (borderWidth * 2 + margin * 2);
-        const square = createSquare(width);
+    const totalSquares = numberSquareInRow * numberSquareInRow;
+    const squareSize = container.clientWidth / numberSquareInRow - (BORDER_WIDTH * 2 + MARGIN * 2);
 
-        let opacity = 1;
-        let color;
-
-        square.addEventListener("mouseover", (e) => {
-            e.target.style.transition = 'none';
-
-            if (opacity > 0.1) {
-                console.log(opacity);
-                opacity = Math.max(0, opacity - 0.1);
-                opacity = parseFloat(opacity.toFixed(1));
-                color = `rgba(${randomRange(255)}, ${randomRange(255)}, ${randomRange(255)}, ${opacity})`;
-            } else {
-                color = `rgba(0, 0, 0, 1)`;
-            }
-
-            e.target.style.backgroundColor = color;
-        })
-
-        square.addEventListener("mouseleave", (e) => {
-            e.target.style.transition = "background-color 0.5s ease";
-            e.target.style.backgroundColor = '#142325';
-        })
-
-        container.appendChild(square);
+    for (let i = 0; i < totalSquares; i++) {
+        container.appendChild(createSquare(squareSize));
     }
 }
 
-createBtn.addEventListener('click', (e) => {
-    numberSquareInRow = parseInt(prompt("Number square in row: "));
+// ===== Event Handlers =====
+function handleMouseOver(e) {
+    const square = e.target;
+    square.style.transition = 'none';
 
-    if (numberSquareInRow > 50) {
-        alert('Max 50 square in row!');
+    let opacity = parseFloat(square.dataset.opacity);
+
+    if (opacity <= 0.1) {
+        square.style.backgroundColor = 'rgba(0, 0, 0, 1)';
         return;
     }
 
-    createGrid();
-})
+    opacity = +(opacity - 0.1).toFixed(1);
+    square.dataset.opacity = opacity.toString();
 
+    const r = randomRange(255);
+    const g = randomRange(255);
+    const b = randomRange(255);
+
+    square.style.backgroundColor = `rgba(${r}, ${g}, ${b}, ${opacity})`;
+}
+
+function handleCreateGrid() {
+    const input = prompt(`Enter the number of squares per row (maximum ${MAX_SQUARES}):`);
+    const newSize = parseInt(input, 10);
+
+    if (isNaN(newSize) || newSize <= 0) {
+        alert('❌ Please enter a valid positive number.');
+        return;
+    }
+    if (newSize > MAX_SQUARES) {
+        alert(`⚠️ The maximum allowed is ${MAX_SQUARES} squares per row. Please try again.`);
+        return;
+    }
+
+    numberSquareInRow = newSize;
+    createGrid();
+}
+
+// ===== Initialization =====
+createBtn.addEventListener('click', handleCreateGrid);
 createGrid();
